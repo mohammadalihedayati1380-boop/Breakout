@@ -1,4 +1,3 @@
-
 import java.awt.event.KeyEvent;
 
 public class GameController {
@@ -29,8 +28,8 @@ public class GameController {
 
             if (engine.getGameState() == GameState.RUNNING) {
                 engine.pauseGame();
-
-            } else if (engine.getGameState() == GameState.PAUSED) {
+            }
+            else if (engine.getGameState() == GameState.PAUSED) {
                 engine.resumeGame();
             }
         }

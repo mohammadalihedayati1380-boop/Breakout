@@ -1,22 +1,16 @@
 public class Ball {
 
-    private int x;
-    private int y;
-    private int diameter;
-
-    private double xSpeed;
-    private double ySpeed;
-    private double speed;
+    private int x, y, diameter;
+    private double xSpeed, ySpeed, speed;
 
     public Ball() {
         x = 392;
         y = 529;
         diameter = 16;
+        speed = 6.0;
 
-        xSpeed = 4;
-        ySpeed = -4;
-
-        speed = Math.sqrt(xSpeed * xSpeed + ySpeed * ySpeed);
+        xSpeed = 4.242640687;
+        ySpeed = -4.242640687;
     }
 
     public void move() {

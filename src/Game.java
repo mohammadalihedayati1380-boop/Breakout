@@ -1,97 +1,116 @@
-
-import acm.graphics.GRect;
-import acm.graphics.GOval;
-import acm.graphics.GLabel;
-import acm.program.GraphicsProgram;
-
+import acm.graphics.*;
+import acm.program.*;
 import java.awt.Color;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 
 public class Game extends GraphicsProgram {
+
+    private static final int WIDTH = 800;
+    private static final int HEIGHT = 600;
 
     private GameEngine engine;
     private GameController controller;
 
     private GRect paddleShape;
     private GOval ballShape;
+    private GRect[] brickShapes;
 
     private GLabel scoreLabel;
     private GLabel livesLabel;
     private GLabel highScoreLabel;
     private GLabel stateLabel;
 
-    private ArrayList<Brick> displayedBricks;
-    private ArrayList<GRect> brickShapes;
-
-    public void run() {
-
-        setSize(800, 600);
-        setBackground(Color.BLACK);
+    @Override
+    public void init() {
+        setSize(WIDTH, HEIGHT);
 
         engine = new GameEngine();
         controller = new GameController(engine);
 
-        displayedBricks = new ArrayList<>();
-        brickShapes = new ArrayList<>();
-
-        drawPaddle();
-        drawBall();
-        drawBricks();
-        drawLabels();
-
+        createGameObjects();
         addKeyListeners();
-        requestFocus();
-
-        while (true) {
-
-            engine.update();
-
-            updateBricks();
-            updateShapes();
-            updateLabels();
-
-            pause(20);
-        }
     }
 
-    // Draw paddle
-    private void drawPaddle() {
+    private void createGameObjects() {
+
+        removeAll();
+
+        scoreLabel = new GLabel("Score: 0", 15, 25);
+        scoreLabel.setFont("SansSerif-18");
+        add(scoreLabel);
+
+        highScoreLabel = new GLabel("High Score: " + engine.getHighScore(), 250, 25);
+        highScoreLabel.setFont("SansSerif-18");
+        add(highScoreLabel);
+
+        livesLabel = new GLabel("Lives: " + engine.getLives(), 500, 25);
+        livesLabel.setFont("SansSerif-18");
+        add(livesLabel);
+
+        stateLabel = new GLabel("", 300, 320);
+        stateLabel.setFont("SansSerif-24");
+        add(stateLabel);
+
+        createPaddle();
+        createBall();
+        createBrickShapes();
+
+        updateShapes();
+        updateLabels();
+    }
+
+    private void createPaddle() {
+
+        Paddle paddle = engine.getPaddle();
 
         paddleShape = new GRect(
-                engine.getPaddle().getX(),
-                engine.getPaddle().getY(),
-                engine.getPaddle().getWidth(),
-                engine.getPaddle().getHeight()
+                paddle.getX(),
+                paddle.getY(),
+                paddle.getWidth(),
+                paddle.getHeight()
         );
 
         paddleShape.setFilled(true);
-        paddleShape.setFillColor(Color.CYAN);
-        paddleShape.setColor(Color.CYAN);
+        paddleShape.setColor(Color.BLUE);
 
         add(paddleShape);
     }
 
-    // Draw ball
-    private void drawBall() {
+    private void createBall() {
+
+        Ball ball = engine.getBall();
 
         ballShape = new GOval(
-                engine.getBall().getX(),
-                engine.getBall().getY(),
-                engine.getBall().getDiameter(),
-                engine.getBall().getDiameter()
+                ball.getX(),
+                ball.getY(),
+                ball.getDiameter(),
+                ball.getDiameter()
         );
 
         ballShape.setFilled(true);
-        ballShape.setFillColor(Color.WHITE);
-        ballShape.setColor(Color.WHITE);
+        ballShape.setColor(Color.RED);
 
         add(ballShape);
     }
 
-    // Draw bricks
-    private void drawBricks() {
+    private void createBrickShapes() {
 
-        for (Brick brick : engine.getBricks()) {
+        ArrayList<Brick> bricks = engine.getBricks();
+
+        brickShapes = new GRect[bricks.size()];
+
+        Color[] colors = {
+                Color.RED,
+                Color.ORANGE,
+                Color.YELLOW,
+                Color.GREEN,
+                Color.CYAN
+        };
+
+        for (int i = 0; i < bricks.size(); i++) {
+
+            Brick brick = bricks.get(i);
 
             GRect shape = new GRect(
                     brick.getX(),
@@ -101,143 +120,142 @@ public class Game extends GraphicsProgram {
             );
 
             shape.setFilled(true);
-            shape.setFillColor(Color.RED);
-            shape.setColor(Color.WHITE);
+            shape.setColor(colors[i / 8]);
 
             add(shape);
 
-            displayedBricks.add(brick);
-            brickShapes.add(shape);
+            brickShapes[i] = shape;
         }
     }
 
-    // Draw labels
-    private void drawLabels() {
+    @Override
+    public void run() {
 
-        scoreLabel = new GLabel("Score: 0", 20, 30);
-        scoreLabel.setColor(Color.WHITE);
-        add(scoreLabel);
+        while (true) {
 
-        livesLabel = new GLabel("Lives: 3", 150, 30);
-        livesLabel.setColor(Color.WHITE);
-        add(livesLabel);
+            engine.update();
 
-        highScoreLabel = new GLabel(
-                "High Score: " + engine.getHighScore(),
-                260,
-                30
-        );
+            updateBricks();
+            updateShapes();
+            updateLabels();
 
-        highScoreLabel.setColor(Color.YELLOW);
-        add(highScoreLabel);
-
-        stateLabel = new GLabel(
-                "READY - Press SPACE",
-                500,
-                30
-        );
-
-        stateLabel.setColor(Color.YELLOW);
-        stateLabel.setFont("Arial-Bold-18");
-
-        add(stateLabel);
+            pause(16);
+        }
     }
 
-    // Update paddle and ball positions
-    private void updateShapes() {
-
-        paddleShape.setLocation(
-                engine.getPaddle().getX(),
-                engine.getPaddle().getY()
-        );
-
-        ballShape.setLocation(
-                engine.getBall().getX(),
-                engine.getBall().getY()
-        );
-    }
-
-    // Remove destroyed bricks
+    /**
+     * Synchronizes the brick graphics with the engine.
+     * Safely removes destroyed bricks without changing array indices.
+     */
     private void updateBricks() {
 
         ArrayList<Brick> currentBricks = engine.getBricks();
 
-        for (int i = displayedBricks.size() - 1; i >= 0; i--) {
+        for (int i = 0; i < brickShapes.length; i++) {
 
-            Brick brick = displayedBricks.get(i);
+            GRect shape = brickShapes[i];
 
-            if (!currentBricks.contains(brick)) {
+            if (shape == null) {
+                continue;
+            }
 
-                remove(brickShapes.get(i));
+            boolean brickExists = false;
 
-                displayedBricks.remove(i);
-                brickShapes.remove(i);
+            for (Brick brick : currentBricks) {
+
+                if (brick.getX() == (int) shape.getX()
+                        && brick.getY() == (int) shape.getY()) {
+
+                    brickExists = true;
+                    break;
+                }
+            }
+
+            if (!brickExists) {
+                remove(shape);
+                brickShapes[i] = null;
             }
         }
     }
 
-    // Update labels
+    private void updateShapes() {
+
+        Paddle paddle = engine.getPaddle();
+        Ball ball = engine.getBall();
+
+        paddleShape.setLocation(
+                paddle.getX(),
+                paddle.getY()
+        );
+
+        ballShape.setLocation(
+                ball.getX(),
+                ball.getY()
+        );
+    }
+
     private void updateLabels() {
 
         scoreLabel.setLabel("Score: " + engine.getScore());
-
-        livesLabel.setLabel("Lives: " + engine.getLives());
 
         highScoreLabel.setLabel(
                 "High Score: " + engine.getHighScore()
         );
 
-        if (engine.getGameState() == GameState.READY) {
+        livesLabel.setLabel(
+                "Lives: " + engine.getLives()
+        );
 
-            stateLabel.setLabel("READY - Press SPACE");
+        GameState state = engine.getGameState();
 
-        } else if (engine.getGameState() == GameState.RUNNING) {
+        switch (state) {
 
-            stateLabel.setLabel("RUNNING");
+            case READY:
+                stateLabel.setLabel("READY - Press SPACE");
+                break;
 
-        } else if (engine.getGameState() == GameState.PAUSED) {
+            case RUNNING:
+                stateLabel.setLabel("");
+                break;
 
-            stateLabel.setLabel("PAUSED - Press P");
+            case PAUSED:
+                stateLabel.setLabel("PAUSED - Press P");
+                break;
 
-        } else if (engine.getGameState() == GameState.GAME_OVER) {
+            case GAME_OVER:
+                stateLabel.setLabel("GAME OVER - Press R");
+                break;
 
-            stateLabel.setLabel("GAME OVER - Press R");
-
-        } else if (engine.getGameState() == GameState.VICTORY) {
-
-            stateLabel.setLabel("YOU WIN! - Press R");
+            case VICTORY:
+                stateLabel.setLabel("YOU WIN! - Press R");
+                break;
         }
     }
 
-    // Keyboard control through GameController
-    public void keyPressed(java.awt.event.KeyEvent e) {
+    @Override
+    public void keyPressed(KeyEvent e) {
 
         boolean resetRequested = controller.handleKeyPressed(e);
 
         if (resetRequested) {
-            resetGame();
+            resetGameDisplay();
+            return;
         }
+
+        updateShapes();
+        updateLabels();
     }
 
-    // Reset game
-    private void resetGame() {
-
-        remove(paddleShape);
-        remove(ballShape);
-
-        for (GRect shape : brickShapes) {
-            remove(shape);
-        }
-
-        displayedBricks.clear();
-        brickShapes.clear();
+    private void resetGameDisplay() {
 
         engine.resetGame();
 
-        drawPaddle();
-        drawBall();
-        drawBricks();
+        removeAll();
 
-        updateLabels();
+        createGameObjects();
+    }
+
+    public static void main(String[] args) {
+        new Game().start();
     }
 }
